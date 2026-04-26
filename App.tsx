@@ -5,6 +5,7 @@ import { FamilyProvider, useFamily } from './src/context/FamilyContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useAppTheme } from './src/components/foundation/ThemeProvider';
 import { BiometricProvider, AppLock } from './src/security';
+import { SyncProvider } from './src/sync';
 
 // Import actual screens
 import DashboardScreen from './src/screens/dashboard/DashboardScreen';
@@ -98,9 +99,11 @@ export default function App() {
       <AuthProvider>
         <FamilyProvider>
           <BiometricProvider enableAppLock={true}>
-            <AppLock>
-              <AppContent />
-            </AppLock>
+            <SyncProvider autoSync={true}>
+              <AppLock>
+                <AppContent />
+              </AppLock>
+            </SyncProvider>
           </BiometricProvider>
         </FamilyProvider>
       </AuthProvider>
