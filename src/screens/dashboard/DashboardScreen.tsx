@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFamily } from '../../context/FamilyContext';
 import { useAuth } from '../../context/AuthContext';
 import { FamilyScore } from '../../types';
+import { SyncStatusBar } from '../../components/organisms/SyncStatusBar';
 
 const DashboardScreen: React.FC = () => {
   const theme = useTheme();
@@ -87,6 +88,9 @@ const DashboardScreen: React.FC = () => {
           />
         </View>
       </View>
+
+      {/* Sync Status */}
+      <SyncStatusBar compact={true} />
 
       {/* Total Score Card */}
       <Card style={styles.totalScoreCard}>
