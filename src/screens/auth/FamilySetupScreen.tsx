@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { Text, Button, TextInput, Card, Chip, ProgressBar, useTheme, Avatar } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 import { useFamily } from '../../context/FamilyContext';
 import { useAuth } from '../../context/AuthContext';
 import { Member } from '../../types';
+import { keyManager, formatInviteCodeVisual, copyInviteCode, shareInviteCode } from '../../sync/encryption';
+import { useAppTheme } from '../../components/foundation/ThemeProvider';
+import { GlassCard } from '../../components/atoms/GlassCard';
+import { FluidButton } from '../../components/atoms/FluidButton';
 
 interface SetupMember {
   name: string;
@@ -18,6 +22,7 @@ interface SetupMember {
 
 const FamilySetupScreen: React.FC = () => {
   const theme = useTheme();
+  const appTheme = useAppTheme();
   const { setFamily } = useFamily();
   const { completeSetup } = useAuth();
   
@@ -27,6 +32,8 @@ const FamilySetupScreen: React.FC = () => {
     { name: '', age: '', gender: 'male', role: 'parent' },
     { name: '', age: '', gender: 'female', role: 'parent' },
   ]);
+  const [inviteCode, setInviteCode] = useState<string>('');
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
 
   const totalSteps = 4;
 
@@ -46,7 +53,25 @@ const FamilySetupScreen: React.FC = () => {
     }
   };
 
+  const generateInviteCode = async () => {
+    setIsGeneratingCode(true);
+    try {
+      const result = await keyManager.createFamily();
+      setInviteCode(result.inviteCode);
+    } catch (error) {
+      Alert.alert('Error', 'Could not generate invite code. Please try again.');
+      console.error('Error generating invite code:', error);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  };
+
   const handleComplete = async () => {
+    // Generate invite code if not already done
+    if (!inviteCode) {
+      await generateInviteCode();
+    }
+
     const validMembers: Member[] = members
       .filter(m => m.name && m.age)
       .map((m, index) => ({
@@ -61,12 +86,14 @@ const FamilySetupScreen: React.FC = () => {
         targetWeight: m.targetWeight ? parseFloat(m.targetWeight) : undefined,
       }));
 
+    const familyId = await keyManager.getFamilyId();
+
     setFamily({
-      id: Date.now().toString(),
+      id: familyId || Date.now().toString(),
       name: familyName || 'Our Family',
       members: validMembers,
       createdAt: new Date(),
-      code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+      code: inviteCode || 'FAMILY',
     });
 
     // Mark setup as complete in auth context
@@ -297,6 +324,56 @@ const FamilySetupScreen: React.FC = () => {
           ))}
         </Card.Content>
       </Card>
+
+      {/* Invite Code Section */}
+      <GlassCard intensity="medium" elevation="medium" style={styles.inviteCard}>
+        <Card.Content>
+          <View style={styles.inviteHeader}>
+            <Ionicons name="shield-checkmark" size={24} color={appTheme.theme.colors.primary} />
+            <Text style={styles.inviteTitle}>Your Family Invite Code</Text>
+          </View>
+          <Text style={styles.inviteDescription}>
+            Share this code with your partner to join your family securely
+          </Text>
+          
+          {inviteCode ? (
+            <>
+              <View style={styles.inviteCodeContainer}>
+                <Text style={styles.inviteCode}>
+                  {formatInviteCodeVisual(inviteCode)}
+                </Text>
+              </View>
+              
+              <View style={styles.inviteButtons}>
+                <TouchableOpacity 
+                  style={styles.inviteButton}
+                  onPress={() => copyInviteCode(inviteCode)}
+                >
+                  <Ionicons name="copy" size={20} color={appTheme.theme.colors.primary} />
+                  <Text style={styles.inviteButtonText}>Copy</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={styles.inviteButton}
+                  onPress={() => shareInviteCode(inviteCode)}
+                >
+                  <Ionicons name="share" size={20} color={appTheme.theme.colors.primary} />
+                  <Text style={styles.inviteButtonText}>Share</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : (
+            <FluidButton
+              onPress={generateInviteCode}
+              loading={isGeneratingCode}
+              variant="outlined"
+              fullWidth
+            >
+              Generate Invite Code
+            </FluidButton>
+          )}
+        </Card.Content>
+      </GlassCard>
 
       <Button
         mode="contained"
@@ -604,6 +681,64 @@ const styles = StyleSheet.create({
   },
   startButtonContent: {
     paddingVertical: 8,
+  },
+  inviteCard: {
+    width: '100%',
+    marginBottom: 24,
+  },
+  inviteHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  inviteTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    marginLeft: 8,
+  },
+  inviteDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  inviteCodeContainer: {
+    backgroundColor: '#F5F5F7',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderStyle: 'dashed',
+  },
+  inviteCode: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    textAlign: 'center',
+    lineHeight: 28,
+    letterSpacing: 0.5,
+  },
+  inviteButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  inviteButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#F0F0F5',
+    borderRadius: 8,
+    gap: 8,
+  },
+  inviteButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#7C4DFF',
   },
 });
 
