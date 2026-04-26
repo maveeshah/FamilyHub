@@ -7,6 +7,7 @@ import { useFamily } from '../../context/FamilyContext';
 import { Challenge } from '../../types';
 import SurveysScreen from './SurveysScreen';
 import CustomGoalsScreen from './CustomGoalsScreen';
+import { SensitiveDataMask } from '../../security';
 
 const { width } = Dimensions.get('window');
 
@@ -126,6 +127,11 @@ const CoupleScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
+        <SensitiveDataMask 
+          title="Couple Space Protected" 
+          subtitle="Authenticate to view your intimate moments"
+          icon="heart"
+        >
         {/* Header with gradient background */}
         <View style={styles.header}>
           <View style={styles.headerContent}>
@@ -398,6 +404,7 @@ const CoupleScreen: React.FC = () => {
         )}
 
         <View style={{ height: 100 }} />
+        </SensitiveDataMask>
       </ScrollView>
 
       {/* Log Activity Dialog */}

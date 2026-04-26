@@ -4,6 +4,7 @@ import { Text, Card, Button, Dialog, Portal, TextInput, Chip, useTheme, IconButt
 import { Ionicons } from '@expo/vector-icons';
 import { useFamily } from '../../context/FamilyContext';
 import { CustomActivity, CustomCoupleGoal } from '../../types';
+import { SensitiveDataMask } from '../../security';
 
 const PRESET_ICONS = [
   'heart', 'heart-outline', 'flame', 'star', 'moon', 'wine', 'cafe', 'rose',
@@ -218,6 +219,11 @@ const CustomGoalsScreen: React.FC<CustomGoalsScreenProps> = ({ onClose }) => {
 
   return (
     <View style={styles.container}>
+      <SensitiveDataMask
+        title="Private Goals & Activities"
+        subtitle="Authenticate to manage your personal goals"
+        icon="lock-closed"
+      >
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <IconButton icon="arrow-left" onPress={onClose} />
@@ -439,6 +445,7 @@ const CustomGoalsScreen: React.FC<CustomGoalsScreenProps> = ({ onClose }) => {
           </Dialog.Actions>
         </Dialog>
       </Portal>
+      </SensitiveDataMask>
     </View>
   );
 };

@@ -1,21 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { PaperProvider, MD3LightTheme, Button, Card, TextInput } from 'react-native-paper';
 import { FamilyProvider, useFamily } from './src/context/FamilyContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
-
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: '#7C4DFF',
-    secondary: '#E91E63',
-    background: '#f5f5f5',
-    surface: '#ffffff',
-    tertiary: '#4CAF50',
-  },
-};
+import { ThemeProvider, useAppTheme } from './src/components/foundation/ThemeProvider';
+import { BiometricProvider, AppLock } from './src/security';
 
 // Import actual screens
 import DashboardScreen from './src/screens/dashboard/DashboardScreen';
@@ -26,27 +15,40 @@ import LeaderboardScreen from './src/screens/dashboard/LeaderboardScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
 import FamilySetupScreen from './src/screens/auth/FamilySetupScreen';
 
-// Simple Tab Navigation
-const TabBar = ({ activeTab, setActiveTab }: { activeTab: string; setActiveTab: (t: string) => void }) => (
-  <View style={styles.tabBar}>
-    {['Home', 'Money', 'Us', 'Health', 'Score'].map((tab) => (
-      <TouchableOpacity
-        key={tab}
-        style={[styles.tab, activeTab === tab && styles.activeTab]}
-        onPress={() => setActiveTab(tab)}
-      >
-        <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab}</Text>
-      </TouchableOpacity>
-    ))}
-  </View>
-);
+// Simple Tab Navigation with themed colors
+const TabBar = ({ activeTab, setActiveTab }: { activeTab: string; setActiveTab: (t: string) => void }) => {
+  const { theme } = useAppTheme();
+  
+  return (
+    <View style={[styles.tabBar, { 
+      backgroundColor: theme.colors.surface,
+      borderTopColor: theme.colors.outline,
+    }]}>
+      {['Home', 'Money', 'Us', 'Health', 'Score'].map((tab) => (
+        <TouchableOpacity
+          key={tab}
+          style={[styles.tab, activeTab === tab && { borderTopColor: theme.colors.primary }]}
+          onPress={() => setActiveTab(tab)}
+        >
+          <Text style={[styles.tabText, { color: theme.colors.onSurfaceVariant }, 
+            activeTab === tab && { color: theme.colors.primary, fontWeight: '600' }
+          ]}>{tab}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+};
 
-// Loading Screen
-const LoadingScreen: React.FC = () => (
-  <View style={styles.loadingContainer}>
-    <Text style={styles.loadingText}>Loading...</Text>
-  </View>
-);
+// Loading Screen with themed colors
+const LoadingScreen: React.FC = () => {
+  const { theme } = useAppTheme();
+  
+  return (
+    <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
+      <Text style={[styles.loadingText, { color: theme.colors.onSurfaceVariant }]}>Loading...</Text>
+    </View>
+  );
+};
 
 // Main App Content
 const AppContent: React.FC = () => {
@@ -92,14 +94,18 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <PaperProvider theme={theme}>
+    <ThemeProvider>
       <AuthProvider>
         <FamilyProvider>
-          <AppContent />
+          <BiometricProvider enableAppLock={true}>
+            <AppLock>
+              <AppContent />
+            </AppLock>
+          </BiometricProvider>
         </FamilyProvider>
       </AuthProvider>
       <StatusBar style="auto" />
-    </PaperProvider>
+    </ThemeProvider>
   );
 }
 
