@@ -1,20 +1,169 @@
+import React, { useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { PaperProvider, MD3LightTheme, Button, Card, TextInput } from 'react-native-paper';
+import { FamilyProvider, useFamily } from './src/context/FamilyContext';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+
+const theme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: '#7C4DFF',
+    secondary: '#E91E63',
+    background: '#f5f5f5',
+    surface: '#ffffff',
+    tertiary: '#4CAF50',
+  },
+};
+
+// Import actual screens
+import DashboardScreen from './src/screens/dashboard/DashboardScreen';
+import FinancesScreen from './src/screens/finances/FinancesScreen';
+import CoupleScreen from './src/screens/intimacy/CoupleScreen';
+import HealthScreen from './src/screens/health/HealthScreen';
+import LeaderboardScreen from './src/screens/dashboard/LeaderboardScreen';
+import LoginScreen from './src/screens/auth/LoginScreen';
+import FamilySetupScreen from './src/screens/auth/FamilySetupScreen';
+
+// Simple Tab Navigation
+const TabBar = ({ activeTab, setActiveTab }: { activeTab: string; setActiveTab: (t: string) => void }) => (
+  <View style={styles.tabBar}>
+    {['Home', 'Money', 'Us', 'Health', 'Score'].map((tab) => (
+      <TouchableOpacity
+        key={tab}
+        style={[styles.tab, activeTab === tab && styles.activeTab]}
+        onPress={() => setActiveTab(tab)}
+      >
+        <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab}</Text>
+      </TouchableOpacity>
+    ))}
+  </View>
+);
+
+// Loading Screen
+const LoadingScreen: React.FC = () => (
+  <View style={styles.loadingContainer}>
+    <Text style={styles.loadingText}>Loading...</Text>
+  </View>
+);
+
+// Main App Content
+const AppContent: React.FC = () => {
+  const [activeTab, setActiveTab] = useState('Home');
+  const { isAuthenticated, isLoading, hasCompletedSetup } = useAuth();
+  const { family } = useFamily();
+
+  // Show loading screen while checking auth state
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  // Show login screen if not authenticated
+  if (!isAuthenticated) {
+    return <LoginScreen />;
+  }
+
+  // Show family setup if authenticated but no family set up
+  if (!hasCompletedSetup || !family) {
+    return <FamilySetupScreen />;
+  }
+
+  const renderScreen = () => {
+    switch (activeTab) {
+      case 'Home': return <DashboardScreen />;
+      case 'Money': return <FinancesScreen />;
+      case 'Us': return <CoupleScreen />;
+      case 'Health': return <HealthScreen />;
+      case 'Score': return <LeaderboardScreen />;
+      default: return <DashboardScreen />;
+    }
+  };
+
+  return (
+    <View style={styles.mainContainer}>
+      <View style={styles.screenContainer}>
+        {renderScreen()}
+      </View>
+      <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+    </View>
+  );
+};
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <PaperProvider theme={theme}>
+      <AuthProvider>
+        <FamilyProvider>
+          <AppContent />
+        </FamilyProvider>
+      </AuthProvider>
       <StatusBar style="auto" />
-    </View>
+    </PaperProvider>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  card: {
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  mainContainer: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  screenContainer: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  loadingText: {
+    fontSize: 18,
+    color: '#666',
+    fontWeight: '500',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+    height: 60,
+    paddingBottom: 8,
+  },
+  tab: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  activeTab: {
+    borderTopWidth: 2,
+    borderTopColor: '#7C4DFF',
+  },
+  tabText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  activeTabText: {
+    color: '#7C4DFF',
+    fontWeight: '600',
   },
 });
